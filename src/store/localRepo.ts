@@ -1,12 +1,6 @@
-import { DEFAULT_PROGRESS, type ProgressData, type ProgressRepo } from './repo'
+import { DEFAULT_PROGRESS, migrate, type ProgressRepo } from './repo'
 
 const KEY = 'cyber-quete:v1'
-
-function migrate(raw: unknown): ProgressData {
-  if (!raw || typeof raw !== 'object') return { ...DEFAULT_PROGRESS }
-  // Une seule version pour l'instant : on complète les champs manquants.
-  return { ...DEFAULT_PROGRESS, ...(raw as Partial<ProgressData>), version: 1 }
-}
 
 /** Certains cadres sécurisés (artefact, navigation privée) refusent même l'ACCÈS à localStorage. */
 function safeStorage(): Storage | undefined {
@@ -24,14 +18,14 @@ export function createLocalRepo(storage: Pick<Storage, 'getItem' | 'setItem' | '
         const txt = storage?.getItem(KEY)
         return migrate(txt ? JSON.parse(txt) : null)
       } catch {
-        return { ...DEFAULT_PROGRESS }
+        return migrate(null)
       }
     },
     save(data) {
       try {
         storage?.setItem(KEY, JSON.stringify(data))
       } catch {
-        /* stockage plein ou navigation privée : on continue sans sauvegarde */
+        /* stockage plein ou navigation privée : on continue sans sauvegarde locale */
       }
     },
     reset() {
@@ -43,3 +37,5 @@ export function createLocalRepo(storage: Pick<Storage, 'getItem' | 'setItem' | '
     },
   }
 }
+
+export { DEFAULT_PROGRESS }

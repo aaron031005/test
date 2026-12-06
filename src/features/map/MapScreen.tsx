@@ -3,18 +3,31 @@ import { WORLDS } from '../../content/worlds'
 import { useProgress } from '../../store/progress'
 import { TopBar } from '../../app/TopBar'
 import { Icon } from '../../ui/Icon'
+import { useSync, type SyncStatus } from '../../store/cloudSync'
+
+const SYNC_TEXT: Record<SyncStatus, string> = {
+  local: 'Progression gardée sur cet appareil.',
+  connecting: 'Connexion à ton compte…',
+  synced: 'Progression sauvegardée dans ton compte Claude : tu la retrouves sur tous tes appareils.',
+  saving: 'Sauvegarde…',
+  error: "Sauvegarde dans ton compte impossible pour l'instant : on garde tout ici et on réessaie.",
+}
 
 /** Nombre de labos du Monde 1 (gardé ici pour ne pas charger le contenu sur la carte). */
 const WORLD1_LABS = 7
 
 export function MapScreen() {
   const completed = useProgress((s) => s.completed)
+  const sync = useSync((s) => s.status)
   return (
     <div className="min-h-full">
       <TopBar title="Carte des mondes" back={{ href: '/', label: 'Accueil' }} />
       <main id="contenu" className="mx-auto max-w-6xl px-4 pb-12">
         <h2 className="mt-4 mb-1 font-mono text-2xl font-bold">Ta quête</h2>
         <p className="mb-6 max-w-prose text-muted">8 mondes, du terminal jusqu'au terrain. Chaque monde se débloque quand le précédent est terminé.</p>
+        <p className={`-mt-4 mb-6 flex items-center gap-2 text-[14px] ${sync === 'error' ? 'text-amber' : 'text-muted'}`} role="status">
+          <Icon name="cloud" size={16} className={sync === 'synced' ? 'text-phos' : ''} /> {SYNC_TEXT[sync]}
+        </p>
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {WORLDS.map((w, i) => {
             const done = w.id === 1 ? completed.length : 0

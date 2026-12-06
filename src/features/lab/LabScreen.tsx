@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import { Link } from 'wouter'
 import { SCENARIOS } from '../../content/world1'
@@ -16,8 +16,11 @@ import { TreeView } from '../tree/TreeView'
 import { ObjectivesPanel } from '../objectives/ObjectivesPanel'
 import { LostPanel } from '../lost/LostPanel'
 import { lostInfo } from '../lost/lostInfo'
+import { getCapability, type SampleFn } from '../../platform/claude'
 
-type Panel = 'objectives' | 'tree' | 'lost' | null
+const TutorPanel = lazy(() => import('../tutor/TutorPanel').then((m) => ({ default: m.TutorPanel })))
+
+type Panel = 'objectives' | 'tree' | 'lost' | 'tutor' | null
 
 export default function LabScreen({ id }: { id: string }) {
   const scenario = SCENARIOS[id as ScenarioId]
@@ -48,6 +51,20 @@ function Lab({ id }: { id: ScenarioId }) {
   const session = useSession(scenario, onComplete)
   const allDone = session.done.every(Boolean)
   const briefOpen = briefPref ?? session.entries.length === 0
+  const [sample, setSample] = useState<SampleFn | null>(null)
+  const [resumeNote, setResumeNote] = useState(session.resumed)
+  const [tutorUsed, setTutorUsed] = useState(false)
+  const [tutorOff, setTutorOff] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    void getCapability('sample').then((s) => {
+      if (alive && s) setSample(() => s)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   useEffect(() => {
     setContext(scenario.allowed)
@@ -77,11 +94,20 @@ function Lab({ id }: { id: ScenarioId }) {
         title={scenario.title}
         back={{ href: '/monde/1', label: 'Retour au monde 1' }}
         extra={
+          <>
+          {sample && !tutorOff && (
+            <button type="button" onClick={() => { setTutorUsed(true); setPanel('tutor') }} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-cyan/50 px-3 text-[14px] text-cyan hover:bg-cyan/10">
+              <Icon name="chat" size={18} />
+              <span className="hidden sm:inline">Demande à Claude</span>
+              <span className="sr-only sm:hidden">Demande à Claude</span>
+            </button>
+          )}
           <button type="button" onClick={() => setPanel('lost')} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber/50 px-3 text-[14px] text-amber hover:bg-amber/10">
             <Icon name="lost" size={18} />
             <span className="hidden sm:inline">Je suis perdu</span>
             <span className="sr-only sm:hidden">Je suis perdu</span>
           </button>
+          </>
         }
       />
 
@@ -112,6 +138,25 @@ function Lab({ id }: { id: ScenarioId }) {
         </aside>
 
         <div className="flex min-h-0 min-w-0 flex-col gap-2">
+          {resumeNote && (
+            <div className="line-in flex flex-wrap items-center gap-2 rounded-xl border border-cyan/40 bg-cyan/5 px-3 py-1.5 text-[14px]">
+              <Icon name="cloud" size={18} className="text-cyan" />
+              <span className="flex-1">Tu reprends là où tu t'étais arrêté.</span>
+              <button type="button" onClick={() => setResumeNote(false)} className="min-h-11 rounded-lg px-2 text-muted hover:text-ink">
+                OK
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  session.reset()
+                  setResumeNote(false)
+                }}
+                className="min-h-11 rounded-lg border border-line px-3 hover:border-amber hover:text-amber"
+              >
+                Recommencer à zéro
+              </button>
+            </div>
+          )}
           {allDone && (
             <div className="line-in flex flex-wrap items-center gap-3 rounded-2xl border border-phos bg-phos/10 p-3">
               <Icon name="check" className="text-phos" />
@@ -164,6 +209,13 @@ function Lab({ id }: { id: ScenarioId }) {
       <Sheet open={panel === 'tree'} onClose={() => setPanel(null)} title="Arbre des fichiers">
         {tree}
       </Sheet>
+      {sample && (
+        <Sheet open={panel === 'tutor'} onClose={() => setPanel(null)} title="Demande à Claude">
+          <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+            {tutorUsed && <TutorPanel sample={sample} scenario={scenario} session={session} onUnavailable={() => setTutorOff(true)} />}
+          </Suspense>
+        </Sheet>
+      )}
       <Sheet open={panel === 'lost'} onClose={() => setPanel(null)} title="Je suis perdu">
         <LostPanel
           info={lostInfo(session.world, currentObj)}
