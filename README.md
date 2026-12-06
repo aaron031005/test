@@ -9,7 +9,7 @@ Apprendre la cybersécurité de A à Z, en français, comme avec un vrai prof : 
 
 ```bash
 npm install
-npm run dev          # interface (bac à sable du moteur au jalon M1)
+npm run dev          # interface (accueil → carte → monde 1 → labos)
 npm test             # tests Vitest du moteur et des scénarios
 npm run lint
 npm run build
@@ -29,9 +29,15 @@ src/engine/      moteur PUR (aucun DOM, réseau ou vrai shell) — garanti par E
   run.ts           run(world, ligne) → { world, result } (immuable), saisies de mot de passe
   objectives.ts    objectifs déclaratifs + score de méthode du boss
   complete.ts      complétion Tab
-src/content/     contenu pédagogique en TypeScript typé
+src/content/     contenu pédagogique en TypeScript typé (chargé par monde, à la demande)
+  worlds.ts        les 8 mondes et leur programme
+  lexicon.ts       lexique (42 termes)
   world1/scenarios 7 scénarios avec objectifs, indices à 3 niveaux et solution testée
-tests/engine/    207 tests : chaque commande, chaque erreur expliquée, chaque scénario résolu
+src/features/    écrans et panneaux : terminal, arbre, objectifs & indices, « Je suis perdu »,
+                 aide-mémoire, lexique, accueil/charte, carte, labo
+src/store/       progression (Zustand) derrière une interface ProgressRepo (localStorage → Supabase plus tard)
+src/ui/          design system : Button, Sheet (<dialog> natif), Callout, Icon, Term, Md
+tests/           216 tests : moteur, scénarios, arbre, « Je suis perdu », sauvegarde
 ```
 
 Chaque commande renvoie `{ output, error?, tip?, decode[], events[] }` :
@@ -48,7 +54,7 @@ Toutes les données sont fictives. Les IP viennent des plages réservées à la 
 ## Jalons
 
 - [x] **M1** — moteur de terminal simulé + tests
-- [ ] M2 — interface d'apprentissage
+- [x] M2 — interface d'apprentissage
 - [ ] M3 — format des leçons et contenu du Monde 1
 - [ ] M4 — gamification et boss
 - [ ] M5 — PWA, Playwright, guide, config Netlify (sans déploiement)
