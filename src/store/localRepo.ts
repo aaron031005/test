@@ -8,7 +8,16 @@ function migrate(raw: unknown): ProgressData {
   return { ...DEFAULT_PROGRESS, ...(raw as Partial<ProgressData>), version: 1 }
 }
 
-export function createLocalRepo(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | undefined = globalThis.localStorage): ProgressRepo {
+/** Certains cadres sécurisés (artefact, navigation privée) refusent même l'ACCÈS à localStorage. */
+function safeStorage(): Storage | undefined {
+  try {
+    return globalThis.localStorage
+  } catch {
+    return undefined
+  }
+}
+
+export function createLocalRepo(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | undefined = safeStorage()): ProgressRepo {
   return {
     load() {
       try {
@@ -26,7 +35,11 @@ export function createLocalRepo(storage: Pick<Storage, 'getItem' | 'setItem' | '
       }
     },
     reset() {
-      storage?.removeItem(KEY)
+      try {
+        storage?.removeItem(KEY)
+      } catch {
+        /* rien à effacer */
+      }
     },
   }
 }

@@ -12,7 +12,8 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
-    "repl": "tsx scripts/repl.ts"
+    "repl": "tsx scripts/repl.ts",
+    "build:artifact": "tsc -b && VITE_HASH_ROUTER=1 vite build --outDir dist-artifact"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.3.1",
